@@ -4,6 +4,7 @@ import corewms.stock.entity.Stock;
 import corewms.stock.infrastructure.SnowflakeIdGenerator;
 import corewms.stock.repository.StockRepository;
 import corewms.stock.service.request.StockCreateRequest;
+import corewms.stock.service.response.StockPageResponse;
 import corewms.stock.service.response.StockResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -30,6 +31,18 @@ public class StockService {
     @Transactional
     public void delete(Long stockId) {
         stockRepository.deleteById(stockId);
+    }
+
+    public StockPageResponse readAll(Long skuId, Long page, Long pageSize) {
+        return StockPageResponse.of(
+                stockRepository.findAll(skuId, (page - 1) * pageSize, pageSize).stream()
+                        .map(StockResponse::from)
+                        .toList(),
+                stockRepository.count(
+                        skuId,
+                        PageLimitCalculator.calculatePageLimit(page, pageSize, 10L) // 정책: 이동가능한 페이지 10개
+                )
+        );
     }
 
 
