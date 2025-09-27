@@ -1,6 +1,7 @@
 rootProject.name = 'core-wms'
 
 include 'common'
+include 'common:snowflake'
 include 'service'
 include 'service:inbound'
 include 'service:stock'
