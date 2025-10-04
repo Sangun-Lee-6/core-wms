@@ -15,12 +15,15 @@ import org.springframework.transaction.annotation.Transactional;
 public class StockService {
     private final SnowflakeIdGenerator snowflake = new SnowflakeIdGenerator();
     private final StockRepository stockRepository;
+    private final SkuCountService skuCountService;
 
     @Transactional
     public StockResponse create(StockCreateRequest req) {
         Stock stock = stockRepository.save(
                 Stock.create(snowflake.nextId(), req.getSkuId(), req.getLocationId(), req.getOnHand())
         );
+
+        skuCountService.applyDelta(req.getSkuId(), req.getOnHand()); // 합계 증가
         return StockResponse.from(stock);
     }
 
@@ -30,7 +33,10 @@ public class StockService {
 
     @Transactional
     public void delete(Long stockId) {
+        Stock stock = stockRepository.findById(stockId).orElseThrow();
+        long delta = -stock.getOnHand();
         stockRepository.deleteById(stockId);
+        skuCountService.applyDelta(stock.getSkuId(), delta); // 합계 차감
     }
 
     public StockPageResponse readAll(Long skuId, Long page, Long pageSize) {
@@ -44,6 +50,4 @@ public class StockService {
                 )
         );
     }
-
-
 }
